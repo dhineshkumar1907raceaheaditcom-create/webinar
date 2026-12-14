@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can you attend our webinar?</title>
+<style>
+:root{--bg:#eef2f6;--card:#ffffff;--ink:#14213d;--muted:#5b6578;--line:#d5dce6;--yes:#0f766e;--yes-bg:#e3f4f1;--no:#475569;--no-bg:#eaeef3;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1626;--card:#16213a;--ink:#eef2fa;--muted:#9aa7bf;--line:#2a3856;--yes:#4fd1c0;--yes-bg:#12332f;--no:#b6c2d9;--no-bg:#1d2a45;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif;line-height:1.5}
+.card{width:100%;max-width:480px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:32px 26px}
+h1{font-size:1.7rem;line-height:1.2;margin:0 0 10px;font-weight:700}
+.sub{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--muted);margin:0 0 26px;font-size:1rem}
+.when{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-weight:600;margin:0 0 22px;font-size:.95rem}
+.choices{display:grid;gap:12px}
+button{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:1.05rem;font-weight:600;padding:16px;border-radius:10px;border:2px solid transparent;cursor:pointer;text-align:left}
+button:focus-visible{outline:3px solid var(--yes);outline-offset:2px}
+.yes{background:var(--yes-bg);color:var(--yes);border-color:var(--yes)}
+.no{background:var(--no-bg);color:var(--no);border-color:var(--line)}
+button:disabled{opacity:.55;cursor:default}
+.status{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:.9rem;color:var(--muted);margin-top:16px;min-height:1.3em}
+.hidden{display:none}
+.done h1{margin-bottom:8px}
+a.reg{display:inline-block;margin-top:8px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-weight:600;color:var(--yes)}
+</style>
+</head>
+<body>
+<main class="card">
+  <section id="ask">
+    <h1 id="title">Can you attend our webinar?</h1>
+    <p class="sub">Choose one answer. It takes five seconds and needs no sign-in.</p>
+    <p class="when" id="when"></p>
+    <div class="choices">
+      <button class="yes" id="btnYes" type="button">Yes, I can attend</button>
+      <button class="no" id="btnNo" type="button">No, I can’t make it</button>
+    </div>
+    <div class="status" id="status" role="status"></div>
+  </section>
+
+  <section id="done" class="done hidden">
+    <h1 id="doneTitle">Thank you!</h1>
+    <p class="sub" id="doneText">Your answer has been recorded.</p>
+    <a class="reg hidden" id="regLink" href="#">Register for the webinar</a>
+  </section>
+</main>
+
+<script>
+/* ============ EDIT THESE FOUR LINES ============ */
+var FORM_ACTION = "";   // e.g. https://docs.google.com/forms/d/e/1FAIpQLSf.../formResponse
+var ENTRY_ID    = "";   // e.g. entry.1234567890
+var WEBINAR_WHEN = "";  // e.g. Saturday, 20 December, 6:00 PM IST (leave empty to hide)
+var REGISTRATION_URL = ""; // add later; "Yes" voters are sent here (must start with https://)
+/* =============================================== */
+
+var $ = function (id) { return document.getElementById(id); };
+if (WEBINAR_WHEN) { $("when").textContent = WEBINAR_WHEN; } else { $("when").classList.add("hidden"); }
+
+function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+function lsSet(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
+
+function showDone(answer){
+  $("ask").classList.add("hidden");
+  $("done").classList.remove("hidden");
+  if (answer === "Yes") {
+    $("doneTitle").textContent = "Great, see you there!";
+    if (REGISTRATION_URL && /^https:\/\//.test(REGISTRATION_URL)) {
+      $("doneText").textContent = "One last step: register to get your joining details.";
+      var a = $("regLink"); a.href = REGISTRATION_URL; a.classList.remove("hidden");
+      setTimeout(function(){ window.location.href = REGISTRATION_URL; }, 1500);
+    } else {
+      $("doneText").textContent = "Your answer has been recorded. Registration details will follow.";
+    }
+  } else {
+    $("doneTitle").textContent = "Thanks for letting us know";
+    $("doneText").textContent = "Your answer has been recorded.";
+  }
+}
+
+function vote(answer){
+  if (!FORM_ACTION || !ENTRY_ID) { $("status").textContent = "This page isn’t connected to the form yet."; return; }
+  $("btnYes").disabled = $("btnNo").disabled = true;
+  $("status").textContent = "Saving…";
+  var body = new URLSearchParams();
+  body.append(ENTRY_ID, answer);
+  fetch(FORM_ACTION, { method: "POST", mode: "no-cors", body: body })
+    .then(function(){ lsSet("webinar-answer", answer); showDone(answer); })
+    .catch(function(){
+      $("status").textContent = "Couldn’t save your answer. Check your connection and try again.";
+      $("btnYes").disabled = $("btnNo").disabled = false;
+    });
+}
+
+$("btnYes").addEventListener("click", function(){ vote("Yes"); });
+$("btnNo").addEventListener("click", function(){ vote("No"); });
+
+var prev = lsGet("webinar-answer");
+if (prev) { showDone(prev); }
+</script>
+</body>
+</html>
